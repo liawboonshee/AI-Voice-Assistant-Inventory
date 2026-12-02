@@ -44,6 +44,9 @@ export default function RecordsPage() {
   const [lotCycles, setLotCycles] = useState(() => loadLotCycles(loadInventory()))
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
+  const [showLotPackages, setShowLotPackages] = useState(false)
+  const [selectedLotId, setSelectedLotId] = useState('')
+  const selectedLot = lotCycles.find(cycle => cycle.id === selectedLotId) ?? lotCycles.find(cycle => cycle.status === 'active') ?? lotCycles[lotCycles.length - 1]
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -135,15 +138,29 @@ export default function RecordsPage() {
       </section>
 
       <section className="lot-package-section">
-        <h2>📦 一批货一个包</h2>
-        {lotCycles.length === 0 ? (
-          <p>还没有批次包，下一次进货会自动建立第1批。</p>
-        ) : (
+        <button type="button" aria-expanded={showLotPackages} aria-controls="lot-package-picker" onClick={() => setShowLotPackages(open => !open)} style={{width:'100%',textAlign:'left',margin:0}}>
+          📦 一批货一个包（{lotCycles.length}批） {showLotPackages ? '▲ 收起' : '▼ 查看'}
+        </button>
+        {showLotPackages && (
+          <div id="lot-package-picker" style={{marginTop:12}}>
+          {lotCycles.length === 0 ? (
+            <p>还没有批次包，下一次进货会自动建立第1批。</p>
+          ) : selectedLot && (
+          <>
+          <label style={{display:'block',marginBottom:8}}>
+            选择批次
+            <select aria-label="选择批次" value={selectedLot.id} onChange={event => setSelectedLotId(event.target.value)} style={{display:'block',width:'100%',marginTop:6}}>
+              {[...lotCycles].reverse().map(cycle => (
+                <option key={cycle.id} value={cycle.id}>第{cycle.sequence}批 · {lotStatus(cycle)}</option>
+              ))}
+            </select>
+          </label>
           <div className="lot-package-list">
-            {[...lotCycles].reverse().map((cycle) => (
+            {[selectedLot].map((cycle) => (
               <details
                 className={`lot-package-card${cycle.status === 'active' ? ' active' : ''}`}
                 key={cycle.id}
+                open
               >
                 <summary>
                   <span>
@@ -173,6 +190,9 @@ export default function RecordsPage() {
                 </div>
               </details>
             ))}
+          </div>
+          </>
+          )}
           </div>
         )}
       </section>
