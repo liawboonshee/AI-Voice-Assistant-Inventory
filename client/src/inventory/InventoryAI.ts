@@ -25,6 +25,7 @@ function sum(records: RecordItem[], field: 'weight' | 'amount'): number {
 function describeLastRecord(record: RecordItem | undefined): string {
   if (!record) return '目前还没有交易记录。'
 
+  if (record.type === 'purchase' && record.product === 'red_wine') return `最近一笔红酒进货${record.quantity || 0}粒，成本${record.amount.toFixed(2)}。`
   if (record.type === 'purchase') {
     return `最近一笔是进货：${record.weight.toFixed(2)}克，成本${record.amount.toFixed(2)}，时间${record.date}。`
   }
@@ -46,7 +47,7 @@ function describeLastRecord(record: RecordItem | undefined): string {
   }
 
   const debtText = (record.debtAmount || 0) > 0 ? `，欠款${record.debtAmount?.toFixed(2)}` : ''
-  return `最近一笔是出货：${record.customer || '未填写'}，${record.weight.toFixed(2)}克，售价${record.amount.toFixed(2)}${debtText}，时间${record.date}。`
+  return `最近一笔是出货：${record.customer || '未填写'}，${record.product === 'red_wine' ? `红酒${record.quantity || 0}粒` : `${record.weight.toFixed(2)}克`}，售价${record.amount.toFixed(2)}${debtText}，时间${record.date}。`
 }
 
 export function askInventory(input: string): string | null {
@@ -69,7 +70,7 @@ export function askInventory(input: string): string | null {
     const avgCost = data.stock > 0 ? data.totalWeightCost / data.stock : 0
     const active = getActiveLotCycle(data)
     const batchText = active ? `，当前是第${active.sequence}批` : ''
-    return `目前库存${data.stock.toFixed(2)}克${batchText}，库存本金${data.totalWeightCost.toFixed(2)}，平均成本${avgCost.toFixed(2)}每克。`
+    return `目前库存${data.stock.toFixed(2)}克，红酒${data.redWineStock ?? 0}粒${batchText}，库存本金${data.totalWeightCost.toFixed(2)}，平均成本${avgCost.toFixed(2)}每克。`
   }
 
   if (command.query === 'income') {
@@ -89,13 +90,15 @@ export function askInventory(input: string): string | null {
   }
 
   if (command.query === 'sales') {
-    const sales = records.filter((record) => record.type === 'sale' && record.weight > 0)
-    return `${period}出货${sum(sales, 'weight').toFixed(2)}克，销售额${sum(sales, 'amount').toFixed(2)}，共${sales.length}笔。`
+    const sales = records.filter((record) => record.type === 'sale' && (record.weight > 0 || record.product === 'red_wine'))
+    const redWineCount = sales.filter(record => record.product === 'red_wine').reduce((total, record) => total + (record.quantity || 0), 0)
+    return `${period}出货${sum(sales, 'weight').toFixed(2)}克，红酒${redWineCount}粒，销售额${sum(sales, 'amount').toFixed(2)}，共${sales.length}笔。`
   }
 
   if (command.query === 'purchases') {
     const purchases = records.filter((record) => record.type === 'purchase')
-    return `${period}进货${sum(purchases, 'weight').toFixed(2)}克，总成本${sum(purchases, 'amount').toFixed(2)}，共${purchases.length}笔。`
+    const winePurchases = purchases.filter(record => record.product === 'red_wine').reduce((total,record) => total + (record.quantity || 0),0)
+    return `${period}进货${sum(purchases, 'weight').toFixed(2)}克，红酒${winePurchases}粒，总成本${sum(purchases, 'amount').toFixed(2)}，共${purchases.length}笔。`
   }
 
   if (command.query === 'records') {

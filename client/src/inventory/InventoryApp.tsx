@@ -10,8 +10,10 @@ import {
   recordProfit,
   recordTransferAmount,
 } from './Analytics'
-import { runInventoryTool } from './AITools'
+import { runInventoryTool, getPendingCustomerCommand, confirmPendingCustomer, cancelPendingVoiceCommand } from './AITools'
+import { suggestVoiceCustomers, type VoiceCommand } from './VoiceCommand'
 import Backup from './Backup'
+import { consumeBackupResume } from './BackupUi'
 import Customers from './Customers'
 import Expense from './Expense'
 import Income from './Income'
@@ -75,11 +77,12 @@ function loadProfitSyncedInventory(records: RecordItem[]) {
 }
 
 function recordTitle(item: RecordItem): string {
-  if (item.type === 'purchase') return '📥 进货'
+  if (item.type === 'purchase') return item.product === 'red_wine' ? '🍷 红酒进货' : '📥 进货'
   if (item.type === 'adjustment') return '🧮 库存修正'
   if (item.type === 'debt') return '🧾 新增欠款'
   if (item.type === 'income') return item.note === '客户还款' ? '💳 客户还款' : '💰 收入'
   if (item.type === 'expense') return '💸 消费'
+  if (item.product === 'red_wine') return '🍷 红酒出货'
   if (item.weight === 0 && (item.paidAmount || 0) > 0) return '💳 客户还款'
   return '📤 出货'
 }
@@ -116,6 +119,14 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
   const [customers, setCustomers] = useState(loadCustomers())
   const [isListening, setIsListening] = useState(false)
   const [voiceText, setVoiceText] = useState('')
+  const [pendingVoice, setPendingVoice] = useState<VoiceCommand | null>(null)
+  const [voiceCustomerName, setVoiceCustomerName] = useState('')
+  const [voiceCustomerSearch, setVoiceCustomerSearch] = useState('')
+  const [rememberVoiceName, setRememberVoiceName] = useState(false)
+
+  useEffect(() => {
+    if (consumeBackupResume()) setPage('backup')
+  }, [])
 
   const refresh = useCallback(() => {
     const nextRecords = loadRecords()
@@ -137,6 +148,7 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
   const todayTransfer = todayRecords.reduce((sum, item) => sum + recordTransferAmount(item), 0)
   const todayProfit = todayRecords.reduce((sum, item) => sum + recordProfit(item), 0)
   const totalIncome = records.reduce((sum, item) => sum + recordCashIn(item), 0)
+  const todayRedWine = todayRecords.filter(item => item.type === 'sale' && item.product === 'red_wine').reduce((sum, item) => sum + (item.quantity || 0), 0)
   const todayShipment = todayRecords
     .filter((item) => item.type === 'sale' && item.weight > 0)
     .reduce((sum, item) => sum + item.weight, 0)
@@ -147,7 +159,7 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
   const startInventoryVoice = async () => {
     if (isListening) return
     setIsListening(true)
-    setVoiceText('正在聆听，请说话…')
+    setVoiceText('正在聆听，例如：0764拿100欠30')
 
     try {
       await getVoiceAdapter().start({
@@ -155,6 +167,10 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
         onFinal: (text) => {
           const answer = runInventoryTool(text) || '我还不明白，请换一种说法。'
           setVoiceText(`你说：${text}\n${answer}`)
+          setPendingVoice(getPendingCustomerCommand())
+          setVoiceCustomerName('')
+          setVoiceCustomerSearch('')
+          setRememberVoiceName(false)
           setIsListening(false)
           refresh()
           void speak(answer).catch(() => undefined)
@@ -169,6 +185,20 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
       setIsListening(false)
     }
   }
+
+  const finishVoiceCustomer = () => {
+    if (!voiceCustomerName || isListening) return
+    const answer = confirmPendingCustomer(voiceCustomerName, rememberVoiceName)
+    setVoiceText(answer)
+    setPendingVoice(getPendingCustomerCommand())
+    setVoiceCustomerName('')
+    refresh()
+    void speak(answer).catch(() => undefined)
+  }
+
+  const voiceSuggestions = pendingVoice ? suggestVoiceCustomers(pendingVoice.spokenCustomer || '') : []
+  const filteredVoiceCustomers = customers.filter(item => item.name.toLowerCase().includes(voiceCustomerSearch.trim().toLowerCase()))
+    .sort((a,b) => (voiceSuggestions.includes(b.name) ? 1 : 0) - (voiceSuggestions.includes(a.name) ? 1 : 0))
 
   const pageContent = () => {
     if (page === 'purchase') return <Purchase />
@@ -188,7 +218,7 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
       <header className="inventory-pro-header">
         <div className="inventory-title-row">
           <div>
-            <h1>📦 库存宝 AI 4.9</h1>
+            <h1>📦 库存宝 AI 4.9.12</h1>
             <p>今天：{formatBusinessDate()}</p>
           </div>
           <div className="inventory-header-actions">
@@ -251,6 +281,7 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
             <div className="inventory-stat-card stat-purple">
               <span>当前库存</span>
               <strong>{data.stock.toFixed(2)}G</strong>
+              <small>红酒 {data.redWineStock ?? 0}粒</small>
             </div>
             <div className="inventory-stat-card stat-red">
               <span>欠款总额</span>
@@ -259,6 +290,7 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
             <div className="inventory-stat-card stat-cyan">
               <span>今日出货</span>
               <strong>{todayShipment.toFixed(2)}G</strong>
+              {todayRedWine > 0 && <small>红酒 {todayRedWine}粒</small>}
             </div>
           </section>
 
@@ -271,6 +303,20 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
           </button>
 
           {voiceText && <div className="inventory-voice-result">{voiceText}</div>}
+          {pendingVoice && <section className="inventory-recent-card">
+            <h2>👤 确认顾客（尚未记账）</h2>
+            <p>听到：{pendingVoice.spokenCustomer || '未听到姓名'}</p>
+            <p>重量 {pendingVoice.weight?.toFixed(2)}G · 总售价 RM{pendingVoice.amount?.toFixed(2)}</p>
+            <p>现金 RM{(pendingVoice.cashAmount ?? 0).toFixed(2)} · 欠款 RM{(pendingVoice.debtAmount ?? 0).toFixed(2)} · 转账 RM{(pendingVoice.transferAmount ?? 0).toFixed(2)}</p>
+            <input aria-label="搜索待确认顾客" value={voiceCustomerSearch} onChange={e => {setVoiceCustomerSearch(e.target.value);setVoiceCustomerName('')}} placeholder="搜索顾客名字" />
+            <select aria-label="选择正确顾客" value={voiceCustomerName} onChange={e => setVoiceCustomerName(e.target.value)}>
+              <option value="">请选择顾客</option>
+              {filteredVoiceCustomers.map(item => <option key={item.name} value={item.name}>{item.name}{voiceSuggestions.includes(item.name) ? '（可能匹配）' : ''}</option>)}
+            </select>
+            {pendingVoice.spokenCustomer && <label><input type="checkbox" checked={rememberVoiceName} onChange={e => setRememberVoiceName(e.target.checked)} /> 记住这次识别到的顾客叫法</label>}
+            <button type="button" disabled={!voiceCustomerName || isListening} onClick={finishVoiceCustomer}>确认并保存出货</button>
+            <button type="button" disabled={isListening} onClick={() => {cancelPendingVoiceCommand();setPendingVoice(null);setVoiceText('已取消，未记账。')}}>取消</button>
+          </section>}
 
           <section className="inventory-quick-grid">
             <button type="button" onClick={() => setPage('sale')}>📤 出货</button>
@@ -298,8 +344,8 @@ export default function InventoryApp({ onLock, onOpenVoice }: Props) {
                     </span>
                   </div>
                   <div className="inventory-recent-amount">
-                    <strong className={item.type === 'sale' && item.weight > 0 ? 'sale-record-weight' : undefined}>
-                      {item.weight > 0 ? `${item.weight.toFixed(2)}G` : item.note || '收入'}
+                    <strong className={item.type === 'sale' && (item.weight > 0 || item.product === 'red_wine') ? 'sale-record-weight' : undefined}>
+                      {item.product === 'red_wine' ? `${item.quantity || 0}粒` : item.weight > 0 ? `${item.weight.toFixed(2)}G` : item.note || '收入'}
                     </strong>
                     <span className={item.type === 'sale' ? 'sale-record-amount' : undefined}>
                       {formatMoney(Math.abs(item.amount))}
