@@ -12,6 +12,7 @@ import {
 import { loadLotCycles, type LotCycle } from './LotCycles'
 import { deleteSaleAndRestore, loadRecords, type RecordItem } from './Records'
 import { loadInventory } from './Storage'
+import PeriodReport from './PeriodReport'
 
 function recordLabel(item: RecordItem): string {
   if (item.type === 'purchase') return item.product === 'red_wine' ? '🍷 红酒进货' : '📥 进货'
@@ -133,6 +134,8 @@ export default function RecordsPage() {
         <div><span>总利润</span><strong>RM{inventory.profit.toFixed(2)}</strong></div>
         <div><span>现金流</span><strong>RM{summary.cashFlow.toFixed(2)}</strong></div>
       </section>
+
+      <PeriodReport records={records} />
 
       <section className="lot-package-section">
         <h2>📦 一批货一个包</h2>

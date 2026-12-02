@@ -258,12 +258,7 @@ export default function Customers() {
   return (
     <div>
       <h1>👤 客户管理</h1>
-      <div className="customer-add-grid">
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="客户名字" />
-        <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="电话（可选）" type="tel" />
-      </div>
-      <button type="button" onClick={addCustomer}>➕ 添加 / 更新客户</button>
-      {message && <p>{message}</p>}
+      <div className="customer-search-sticky">
       <input
         aria-label="搜索顾客"
         className="customer-search-input"
@@ -273,6 +268,8 @@ export default function Customers() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+      </div>
+      {message && <p>{message}</p>}
       {customers.length === 0 && <p>暂无客户</p>}
       {customers.length > 0 && visibleCustomers.length === 0 && <p>找不到符合“{search.trim()}”的顾客</p>}
 
@@ -426,6 +423,14 @@ export default function Customers() {
           </details>
         )
       })}
+      <details className="customer-manual-add">
+        <summary>➕ 手动添加 / 更新客户</summary>
+      <div className="customer-add-grid">
+        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="客户名字" />
+        <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="电话（可选）" type="tel" />
+      </div>
+      <button type="button" onClick={addCustomer}>➕ 添加 / 更新客户</button>
+      </details>
     </div>
   )
 }

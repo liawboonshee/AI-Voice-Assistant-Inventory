@@ -1819,3 +1819,16 @@ body {
   .inventory-app { max-width: 720px; margin: 0 auto; }
   .inventory-bottom-nav { right: max(0px, calc((100vw - 720px) / 2)); left: max(0px, calc((100vw - 720px) / 2)); }
 }
+
+.customer-search-sticky { position: sticky; top: 0; z-index: 15; background: #fff; padding: 4px 0 8px; }
+.customer-search-sticky .customer-search-input { margin: 0; }
+.customer-manual-add { margin-top: 20px; color: #64748b; }
+.customer-manual-add summary { cursor: pointer; padding: 10px 0; }
+.period-report { margin: 12px 0; padding: 12px; border: 1px solid #dfe5f2; border-radius: 16px; background: #fff; }
+.period-report-tabs, .period-report-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.inventory-page-shell .period-report-tabs button[aria-pressed="false"] { background: #e9eefc; color: #3154e9; }
+.period-report-select { margin-top: 10px; }
+.period-report-select label { display: grid; gap: 4px; min-width: 0; font-size: .85rem; }
+.period-report-select select { width: 100%; min-height: 40px; border: 1px solid #9db4f5; border-radius: 10px; padding: 6px; background: #eef4ff; color: #1f2937; }
+.period-month-breakdown > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px 0; border-bottom: 1px solid #dfe5f2; font-size: .85rem; }
+.period-report small { display: block; color: #64748b; line-height: 1.5; }
