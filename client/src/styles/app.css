@@ -1832,3 +1832,25 @@ body {
 .period-report-select select { width: 100%; min-height: 40px; border: 1px solid #9db4f5; border-radius: 10px; padding: 6px; background: #eef4ff; color: #1f2937; }
 .period-month-breakdown > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 10px 0; border-bottom: 1px solid #dfe5f2; font-size: .85rem; }
 .period-report small { display: block; color: #64748b; line-height: 1.5; }
+
+/* Compact period report: one screen of essential figures, details on demand. */
+.compact-report { padding: 10px; margin: 8px 0 12px; }
+.compact-report .compact-report-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.inventory-page-shell .compact-report-tabs button { min-width: 0; padding: 10px 2px; font-size: .9rem; white-space: nowrap; }
+.compact-report-period { margin: 10px 0; font-size: .81rem; color: #64748b; }
+.compact-report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.compact-report-grid > div { min-width: 0; padding: 10px; }
+.compact-report-grid strong { font-size: clamp(1.02rem, 4.4vw, 1.36rem); line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.compact-report-grid span { font-size: .8rem; }
+.compact-report-grid small { font-size: .73rem; margin-top: 3px; }
+.compact-report-grid .report-income { background: #e9f8f0; }
+.compact-report-grid .report-income strong { color: #13754a; }
+.compact-report-grid .report-debt { background: #fff0f0; }
+.compact-report-grid .report-debt strong { color: #b42336; }
+.compact-report-grid .report-expense { background: #fff3e4; }
+.compact-report-grid .report-expense strong { color: #a45310; }
+.compact-report-funds > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 3px; border-bottom: 1px solid #e4e9f2; font-size: .9rem; }
+.compact-report-funds strong { text-align: right; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+.compact-report-more { margin-top: 12px; }
+.compact-report-more > summary { cursor: pointer; color: #3154e9; font-weight: 600; padding: 9px 0; }
+.compact-report-more > small { margin-top: 10px; }
