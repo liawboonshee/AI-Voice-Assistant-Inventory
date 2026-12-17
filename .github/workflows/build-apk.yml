@@ -7,6 +7,7 @@ on:
       - inventory-v1
       - agent/fix-inventory-backup-20261010
       - agent/customer-search-period-report
+      - agent/simple-inventory-report
 
   workflow_dispatch:
 
