@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  formatRecordDate,
-  isSameLocalDay,
-  isSameLocalMonth,
-  recordCashAmount,
-  recordCashIn,
-  recordCashOut,
-  recordProfit,
-  recordTransferAmount,
-} from './Analytics'
+import { formatRecordDate, recordProfit } from './Analytics'
 import { loadLotCycles, type LotCycle } from './LotCycles'
 import { deleteSaleAndRestore, loadRecords, type RecordItem } from './Records'
 import { loadInventory } from './Storage'
@@ -39,6 +30,13 @@ function lotStatus(cycle: LotCycle): string {
   return '盘点结束'
 }
 
+function loadCurrentDebt(): number {
+  try {
+    const customers: { debt?: number }[] = JSON.parse(localStorage.getItem('customers') || '[]')
+    return Array.isArray(customers) ? customers.reduce((sum, customer) => sum + Math.max(0, Number(customer?.debt) || 0), 0) : 0
+  } catch { return 0 }
+}
+
 export default function RecordsPage() {
   const [records, setRecords] = useState(loadRecords())
   const [inventory, setInventory] = useState(loadInventory())
@@ -54,46 +52,6 @@ export default function RecordsPage() {
     }, 700)
     return () => window.clearInterval(timer)
   }, [])
-
-  const summary = useMemo(() => {
-    const todayRecords = records.filter((item) => isSameLocalDay(item.date))
-    const monthRecords = records.filter((item) => isSameLocalMonth(item.date))
-    const todayIncome = todayRecords.reduce((sum, item) => sum + recordCashIn(item), 0)
-    const todayCash = todayRecords.reduce((sum, item) => sum + recordCashAmount(item), 0)
-    const todayTransfer = todayRecords.reduce((sum, item) => sum + recordTransferAmount(item), 0)
-    const todayCost = todayRecords
-      .filter((item) => item.type === 'sale' && (item.weight > 0 || item.product === 'red_wine'))
-      .reduce((sum, item) => sum + (item.costAmount || 0), 0)
-    const todayProfit = todayRecords.reduce((sum, item) => sum + recordProfit(item), 0)
-    const monthSales = monthRecords
-      .filter((item) => item.type === 'sale' && (item.weight > 0 || item.product === 'red_wine'))
-      .reduce((sum, item) => sum + item.amount, 0)
-    const monthShipment = monthRecords
-      .filter((item) => item.type === 'sale' && item.weight > 0)
-      .reduce((sum, item) => sum + item.weight, 0)
-    const monthRedWine = monthRecords.filter(item => item.type === 'sale' && item.product === 'red_wine').reduce((sum, item) => sum + (item.quantity || 0), 0)
-    const monthProfit = monthRecords.reduce((sum, item) => sum + recordProfit(item), 0)
-    const cashIn = records.reduce((sum, item) => sum + recordCashIn(item), 0)
-    const cashOut = records.reduce((sum, item) => sum + recordCashOut(item), 0)
-    const totalExpense = records
-      .filter((item) => item.type === 'expense')
-      .reduce((sum, item) => sum + Math.max(0, item.amount || 0), 0)
-    return {
-      todayIncome,
-      todayCash,
-      todayTransfer,
-      todayCost,
-      todayProfit,
-      monthSales,
-      monthShipment,
-      monthRedWine,
-      monthProfit,
-      cashIn,
-      cashOut,
-      totalExpense,
-      cashFlow: cashIn - cashOut,
-    }
-  }, [records])
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -119,23 +77,7 @@ export default function RecordsPage() {
   return (
     <div>
       <h1>📋 报表 / 交易记录</h1>
-      <section className="records-summary-grid">
-        <div><span>今日收入</span><strong>RM{summary.todayIncome.toFixed(2)}</strong></div>
-        <div><span>今日现金</span><strong>RM{summary.todayCash.toFixed(2)}</strong></div>
-        <div><span>今日转账</span><strong>RM{summary.todayTransfer.toFixed(2)}</strong></div>
-        <div><span>今日成本</span><strong>RM{summary.todayCost.toFixed(2)}</strong></div>
-        <div><span>今日利润</span><strong>RM{summary.todayProfit.toFixed(2)}</strong></div>
-        <div><span>本月销售</span><strong>RM{summary.monthSales.toFixed(2)}</strong></div>
-        <div><span>本月利润</span><strong>RM{summary.monthProfit.toFixed(2)}</strong></div>
-        <div><span>本月出货</span><strong>{summary.monthShipment.toFixed(2)}G</strong></div>
-        <div><span>本月红酒</span><strong>{summary.monthRedWine}粒</strong></div>
-        <div><span>总收入</span><strong>RM{summary.cashIn.toFixed(2)}</strong></div>
-        <div><span>总消费</span><strong>RM{summary.totalExpense.toFixed(2)}</strong></div>
-        <div><span>总利润</span><strong>RM{inventory.profit.toFixed(2)}</strong></div>
-        <div><span>现金流</span><strong>RM{summary.cashFlow.toFixed(2)}</strong></div>
-      </section>
-
-      <PeriodReport records={records} />
+      <PeriodReport records={records} inventory={inventory} currentDebt={loadCurrentDebt()} />
 
       <section className="lot-package-section">
         <h2>📦 一批货一个包</h2>
