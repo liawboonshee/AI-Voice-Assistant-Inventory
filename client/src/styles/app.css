@@ -1854,3 +1854,15 @@ body {
 .compact-report-more { margin-top: 12px; }
 .compact-report-more > summary { cursor: pointer; color: #3154e9; font-weight: 600; padding: 9px 0; }
 .compact-report-more > small { margin-top: 10px; }
+
+/* Keep old batches available without stacking every historical card on the page. */
+.inventory-page-shell .lot-history-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 42px; width: 100%; padding: 8px 11px; margin: 0;
+  border: 1px solid #dce2ef; border-radius: 12px; background: #edf1ff;
+  color: #3154e9; font-size: .86rem; font-weight: 600; text-align: left;
+}
+.lot-history-toggle span:last-child { font-size: .77rem; white-space: nowrap; }
+.lot-history-panel { display: grid; gap: 8px; }
+.lot-history-panel label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; color: #526079; font-size: .82rem; }
+.lot-history-panel select { min-height: 40px; width: 100%; min-width: 0; padding: 8px; border: 1px solid #dce2ef; border-radius: 10px; background: #fff; color: #24324a; }
