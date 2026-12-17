@@ -30,6 +30,41 @@ function lotStatus(cycle: LotCycle): string {
   return '盘点结束'
 }
 
+function LotPackageCard({ cycle }: { cycle: LotCycle }) {
+  return (
+    <details
+      className={`lot-package-card${cycle.status === 'active' ? ' active' : ''}`}
+    >
+      <summary>
+        <span>
+          <strong>📦 第{cycle.sequence}批</strong>
+          <small>{lotStatus(cycle)}</small>
+        </span>
+        <strong>已收盈利 RM{cycle.profit.toFixed(2)}</strong>
+      </summary>
+      <div className="lot-package-meta">
+        <span>开始：{formatRecordDate(cycle.startedAt)}</span>
+        <span>来源：{cycle.source}</span>
+      </div>
+      <div className="lot-package-grid">
+        <span>本次进货<strong>{cycle.purchaseWeight.toFixed(2)}G</strong></span>
+        <span>进货成本<strong>RM{cycle.purchaseCost.toFixed(2)}</strong></span>
+        <span>旧包结余带入<strong>{cycle.openingWeight.toFixed(2)}G</strong></span>
+        <span>结余本金带入<strong>RM{cycle.openingCost.toFixed(2)}</strong></span>
+        <span>本批出货<strong>{cycle.soldWeight.toFixed(2)}G</strong></span>
+        <span>出货总售价<strong>RM{cycle.salesAmount.toFixed(2)}</strong></span>
+        <span>本批实收<strong>RM{cycle.receivedIncome.toFixed(2)}</strong></span>
+        <span>现金 / 转账<strong>RM{cycle.cashIncome.toFixed(2)} / RM{cycle.transferIncome.toFixed(2)}</strong></span>
+        <span>本批欠款<strong>RM{cycle.debtAmount.toFixed(2)}</strong></span>
+        <span>出货成本<strong>RM{cycle.saleCost.toFixed(2)}</strong></span>
+        <span>本批盈利<strong>RM{cycle.profit.toFixed(2)}</strong></span>
+        <span>{cycle.status === 'closed' ? '封包结余库存' : '当前结余库存'}<strong>{cycle.remainingWeight.toFixed(2)}G</strong></span>
+        <span>{cycle.status === 'closed' ? '封包结余本金' : '当前结余本金'}<strong>RM{cycle.remainingCost.toFixed(2)}</strong></span>
+      </div>
+    </details>
+  )
+}
+
 function loadCurrentDebt(): number {
   try {
     const customers: { debt?: number }[] = JSON.parse(localStorage.getItem('customers') || '[]')
@@ -41,6 +76,8 @@ export default function RecordsPage() {
   const [records, setRecords] = useState(loadRecords())
   const [inventory, setInventory] = useState(loadInventory())
   const [lotCycles, setLotCycles] = useState(() => loadLotCycles(loadInventory()))
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [selectedHistoryId, setSelectedHistoryId] = useState('')
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
 
@@ -52,6 +89,11 @@ export default function RecordsPage() {
     }, 700)
     return () => window.clearInterval(timer)
   }, [])
+
+  const orderedLots = [...lotCycles].sort((a, b) => b.sequence - a.sequence)
+  const latestLot = orderedLots.find(cycle => cycle.status === 'active') ?? orderedLots[0]
+  const historyLots = orderedLots.filter(cycle => cycle.id !== latestLot?.id)
+  const selectedHistoryLot = historyLots.find(cycle => cycle.id === selectedHistoryId) ?? historyLots[0]
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -81,43 +123,29 @@ export default function RecordsPage() {
 
       <section className="lot-package-section">
         <h2>📦 一批货一个包</h2>
-        {lotCycles.length === 0 ? (
+        {!latestLot ? (
           <p>还没有批次包，下一次进货会自动建立第1批。</p>
         ) : (
           <div className="lot-package-list">
-            {[...lotCycles].reverse().map((cycle) => (
-              <details
-                className={`lot-package-card${cycle.status === 'active' ? ' active' : ''}`}
-                key={cycle.id}
-              >
-                <summary>
-                  <span>
-                    <strong>📦 第{cycle.sequence}批</strong>
-                    <small>{lotStatus(cycle)}</small>
-                  </span>
-                  <strong>已收盈利 RM{cycle.profit.toFixed(2)}</strong>
-                </summary>
-                <div className="lot-package-meta">
-                  <span>开始：{formatRecordDate(cycle.startedAt)}</span>
-                  <span>来源：{cycle.source}</span>
-                </div>
-                <div className="lot-package-grid">
-                  <span>本次进货<strong>{cycle.purchaseWeight.toFixed(2)}G</strong></span>
-                  <span>进货成本<strong>RM{cycle.purchaseCost.toFixed(2)}</strong></span>
-                  <span>旧包结余带入<strong>{cycle.openingWeight.toFixed(2)}G</strong></span>
-                  <span>结余本金带入<strong>RM{cycle.openingCost.toFixed(2)}</strong></span>
-                  <span>本批出货<strong>{cycle.soldWeight.toFixed(2)}G</strong></span>
-                  <span>出货总售价<strong>RM{cycle.salesAmount.toFixed(2)}</strong></span>
-                  <span>本批实收<strong>RM{cycle.receivedIncome.toFixed(2)}</strong></span>
-                  <span>现金 / 转账<strong>RM{cycle.cashIncome.toFixed(2)} / RM{cycle.transferIncome.toFixed(2)}</strong></span>
-                  <span>本批欠款<strong>RM{cycle.debtAmount.toFixed(2)}</strong></span>
-                  <span>出货成本<strong>RM{cycle.saleCost.toFixed(2)}</strong></span>
-                  <span>本批盈利<strong>RM{cycle.profit.toFixed(2)}</strong></span>
-                  <span>{cycle.status === 'closed' ? '封包结余库存' : '当前结余库存'}<strong>{cycle.remainingWeight.toFixed(2)}G</strong></span>
-                  <span>{cycle.status === 'closed' ? '封包结余本金' : '当前结余本金'}<strong>RM{cycle.remainingCost.toFixed(2)}</strong></span>
-                </div>
-              </details>
-            ))}
+            <LotPackageCard key={latestLot.id} cycle={latestLot} />
+            {historyLots.length > 0 && (
+              <>
+                <button className="lot-history-toggle" type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>
+                  <span>历史批次（{historyLots.length}批）</span><span>{historyOpen ? '收起 ▴' : '查看 ▾'}</span>
+                </button>
+                {historyOpen && selectedHistoryLot && (
+                  <div className="lot-history-panel">
+                    <label>
+                      <span>选择批次</span>
+                      <select value={selectedHistoryLot.id} onChange={event => setSelectedHistoryId(event.target.value)}>
+                        {historyLots.map(cycle => <option key={cycle.id} value={cycle.id}>第{cycle.sequence}批 · {lotStatus(cycle)}</option>)}
+                      </select>
+                    </label>
+                    <LotPackageCard key={selectedHistoryLot.id} cycle={selectedHistoryLot} />
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
       </section>
